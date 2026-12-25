@@ -258,6 +258,13 @@ impl Launcher {
             ),
             proxy_focused: false,
             proxy_focus: cx.focus_handle(),
+            name_input: line_edit::LineEdit::new(
+                settings.player_name.clone().unwrap_or_default(),
+                16,
+                20,
+            ),
+            name_focused: false,
+            name_focus: cx.focus_handle(),
             cert_input: line_edit::LineEdit::new(
                 settings.custom_cert_path.clone().unwrap_or_default(),
                 256,
@@ -306,7 +313,6 @@ impl Launcher {
             sign_in_state: None,
             keychain: None,
             owner: None,
-            owner_screen_open: false,
             starting_client: None,
             starting_instance: None,
             pre_launch_stop: None,

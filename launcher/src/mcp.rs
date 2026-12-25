@@ -285,7 +285,7 @@ impl Session {
                     // where it refused them (`secrets_file`: the file holds a sign-in).
                     "keychain": account::no_keychain(&accounts.accounts).is_none(),
                     "secrets_file": account::in_secrets_file(),
-                    // Play needs an account that owns the game (the owner gate).
+                    // An account the services can download the game for; playing needs none.
                     "owner": accounts.has_owner(account::store()),
                     "sign_in": sign_in,
                 }))

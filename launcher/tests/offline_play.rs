@@ -1,16 +1,18 @@
-//! The owner gate from the outside: with no account that owns Minecraft: Java Edition in the
-//! launcher, neither `horizon-launcher play` nor the MCP server's play starts the game.
+//! Playing without an account from the outside: with no Microsoft account signed in, neither
+//! `horizon-launcher play` nor the MCP server's play needs one — the game starts offline, under
+//! the Settings' Player name (or the name the game keeps for itself). What still asks for an
+//! account is downloading Mojang's files.
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-const REFUSED: &str = "Sign in with a Microsoft account that owns Minecraft: Java Edition to play.";
-
 /// Fresh homes with one installed (not prepared) version and an offline name from an older
-/// launcher, as a player who played offline before the gate has.
+/// launcher, as a player who played offline before the account era has.
 fn home(name: &str) -> PathBuf {
-    let root =
-        std::env::temp_dir().join(format!("horizon-owner-gate-{name}-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!(
+        "horizon-offline-play-{name}-{}",
+        std::process::id()
+    ));
     let _ = std::fs::remove_dir_all(&root);
     let version = root.join("launcher/versions/v2026.10.27.01");
     std::fs::create_dir_all(&version).unwrap();
@@ -44,17 +46,17 @@ fn text(out: &Output) -> String {
 }
 
 #[test]
-fn the_cli_refuses_to_play_without_an_owner() {
+fn the_cli_plays_offline_without_an_account() {
     let root = home("cli");
     let out = launcher(&root, &["play"]).output().unwrap();
     let said = text(&out);
+    // No account refuses nothing: the version is installed but not prepared, so that is
+    // what the CLI says, and no sign-in wording is part of it.
     assert!(!out.status.success(), "{said}");
-    assert!(said.contains(REFUSED), "{said}");
-    assert!(said.contains("horizon-launcher account sign-in"), "{said}");
-    // Nothing of the game ran, and a refusal doesn't rewrite the accounts.
+    assert!(said.contains("repare"), "{said}");
+    assert!(!said.contains("Sign in with a Microsoft account"), "{said}");
+    // Nothing of an online session was written: no account played with one.
     assert!(!root.join("game/sessions").exists());
-    let accounts = std::fs::read_to_string(root.join("launcher/accounts.json")).unwrap();
-    assert!(accounts.contains("Builder_1"), "{accounts}");
     let _ = std::fs::remove_dir_all(&root);
 }
 
@@ -88,7 +90,7 @@ fn prepare_download_explains_the_sign_in_requirement() {
 }
 
 #[test]
-fn the_mcp_server_refuses_to_play_without_an_owner() {
+fn the_mcp_server_plays_offline_without_an_account() {
     let root = home("mcp");
     let mut child = launcher(&root, &["mcp"])
         .stdin(Stdio::piped())
@@ -113,6 +115,8 @@ fn the_mcp_server_refuses_to_play_without_an_owner() {
         .expect("a reply to play");
     assert_eq!(reply["result"]["isError"], true, "{reply}");
     let said = reply["result"]["content"][0]["text"].as_str().unwrap();
-    assert!(said.contains(REFUSED), "{said}");
+    // The play failed for the unprepared version, not for want of an account.
+    assert!(said.contains("repare"), "{said}");
+    assert!(!said.contains("Sign in with a Microsoft account"), "{said}");
     let _ = std::fs::remove_dir_all(&root);
 }

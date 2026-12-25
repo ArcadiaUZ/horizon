@@ -157,13 +157,7 @@ impl Launcher {
                             }
                         }
                         Err(e) => {
-                            if e == account::NoOwner::default().to_string() {
-                                self.owner = Some(false);
-                                self.owner_screen_open = true;
-                                self.client_error = Some(account::NoOwner::default().in_window());
-                            } else {
-                                self.client_error = Some(e);
-                            }
+                            self.client_error = Some(e);
                             self.client_error = account::with_unsaved(self.client_error.take());
                         }
                     }
@@ -205,7 +199,6 @@ impl Launcher {
                     self.registry_after_exit |= registry_after_exit;
                     if let Some(owner) = owner {
                         self.owner = Some(owner);
-                        self.owner_screen_open |= !owner;
                         self.accounts = Accounts::load();
                     }
                     self.client_error = notice;
@@ -846,16 +839,11 @@ impl Launcher {
                     self.accounts = Accounts::load();
                     self.load_profile_heads();
                     self.load_auth_statuses(false);
-                    // Sign-in refuses accounts that don't own the game.
+                    // Sign-in only accepts accounts that own the game, so one is now an owner.
                     self.owner = Some(true);
-                    self.owner_screen_open = false;
                     // The sign-in opened the store already, so this doesn't wait for it.
                     self.keychain = account::no_keychain(&self.accounts.accounts);
                     self.client_error = account::no_keychain(std::slice::from_ref(account));
-                    if !self.settings.owner_notice_seen {
-                        self.settings.owner_notice_seen = true;
-                        self.save_settings();
-                    }
                 }
                 changed = true;
             }

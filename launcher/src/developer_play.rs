@@ -1,5 +1,5 @@
 //! Applying account or unsigned-developer sessions to GUI Play, on the start's thread: what the
-//! window knew when Play was pressed ([`Plan`]) and the owner gate's answer make the game's
+//! window knew when Play was pressed ([`Plan`]) and the accounts' answer make the game's
 //! command, and the window hears back once, when the game can start.
 use super::*;
 use horizon_launcher::backend::PlayFound;
@@ -25,11 +25,13 @@ pub(crate) struct Ready {
     pub(crate) run: Option<String>,
 }
 
-/// The game's command for `plan` with the owner gate's `session`; what the window shows and
-/// keeps goes in `found`. An error is what the window says instead of starting.
+/// The game's command for `plan` with the accounts' `session`: `None` is the unsigned
+/// developer's launch, `Some` is a normal start — online with a session file when an account's
+/// sign-in provides one, offline under the game's own (or Settings' Player) name when none
+/// does. An error is what the window says instead of starting.
 pub(crate) fn command(
     plan: Plan,
-    session: std::result::Result<Option<account::GameSession>, account::NoOwner>,
+    session: Option<account::GameSession>,
     found: &mut PlayFound,
 ) -> Result<Ready, String> {
     let Plan {
@@ -40,35 +42,31 @@ pub(crate) fn command(
         quick_play,
     } = plan;
     let mut cmd = backend::client_command(&tag);
-    let pass = match session {
-        Ok(pass) => pass,
-        Err(refused) => {
-            // A keyring that didn't answer isn't a missing owner (#12179).
-            if refused.keyring.is_none() {
-                found.owner = Some(false);
+    match session {
+        Some(account::GameSession {
+            file,
+            offline,
+            env,
+            recheck,
+        }) => {
+            found.owner = Some(file.is_some() || recheck.is_some());
+            found.recheck = recheck;
+            // Without a session the game plays under the name Settings says (or its own).
+            if file.is_none() {
+                backend::set_local_name(&mut cmd, &backend::Settings::load());
             }
-            return Err(refused.in_window());
+            if let Some(file) = file {
+                cmd.arg("--session-file").arg(file);
+            }
+            cmd.envs(env);
+            // Still play, offline, and say why.
+            found.notice = offline.map(|e| format!("Playing offline: {e}"));
         }
-    };
-    if let Some(account::GameSession {
-        file,
-        offline,
-        env,
-        recheck,
-    }) = pass
-    {
-        found.owner = Some(true);
-        found.recheck = recheck;
-        if let Some(file) = file {
-            cmd.arg("--session-file").arg(file);
+        None => {
+            horizon_launcher::developer_offline::require_capability(&tag)?;
+            horizon_launcher::developer_offline::mark(&mut cmd);
+            found.notice = Some(tr(horizon_launcher::developer_offline::NOTICE).into());
         }
-        cmd.envs(env);
-        // Still play, offline, and say why.
-        found.notice = offline.map(|e| format!("Playing offline: {e}"));
-    } else {
-        horizon_launcher::developer_offline::require_capability(&tag)?;
-        horizon_launcher::developer_offline::mark(&mut cmd);
-        found.notice = Some(tr(horizon_launcher::developer_offline::NOTICE).into());
     }
     let instance = match (&pack, instance_id.as_deref()) {
         (Some(work), _) => instances::pack_for_launch(work),
@@ -127,11 +125,10 @@ pub(crate) fn command(
 mod tests {
     use super::*;
 
-    /// A refused sign-in makes no command, so the caller never prepares one: preparation is
-    /// what announces the game starting, and on refusal the failed sign-in stays the last step
-    /// in both the log and the window.
+    /// An account-less start is not a refusal: with no session the game still gets its command
+    /// (under the game's own name), and only the instance's own question can fail it.
     #[test]
-    fn a_refused_session_never_prepares_a_command() {
+    fn an_accountless_session_still_makes_a_command() {
         let mut found = PlayFound::default();
         let plan = Plan {
             tag: "nightly-2026-11-19".into(),
@@ -140,8 +137,14 @@ mod tests {
             joining: None,
             quick_play: None,
         };
-        let ready = command(plan, Err(Default::default()), &mut found);
-        assert!(ready.is_err(), "a refused session must not start the game");
-        assert_eq!(found.owner, Some(false));
+        let ready = command(plan, Some(account::GameSession::default()), &mut found);
+        let Err(e) = ready else {
+            panic!("without an instance the start fails, but never for want of an account");
+        };
+        assert!(
+            e.contains("instance"),
+            "the failure is the missing instance, not a sign-in refusal: {e}"
+        );
+        assert_eq!(found.owner, Some(false), "no account session, no owner");
     }
 }

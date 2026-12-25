@@ -92,11 +92,11 @@ impl Launcher {
     }
 
     /// The toast along the bottom, on a narrower window (`xl:hidden`), and on any window while
-    /// the consent or owner screen covers the top bar: the root draws it above them. The Blocks
+    /// the consent screen covers the top bar: the root draws it above them. The Blocks
     /// look has no top bar line, so it always floats there, on its own plate.
     pub(super) fn toast_float(&self) -> Option<Div> {
         let t = self.theme;
-        let covered = self.asking_consent() || self.asking_owner();
+        let covered = self.asking_consent();
         if t.glass && self.window_width >= 1280. && !covered {
             return None;
         }

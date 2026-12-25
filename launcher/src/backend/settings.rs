@@ -130,10 +130,6 @@ pub struct Settings {
     /// The player has been through the first-run welcome (theme, accent, effects).
     #[serde(default)]
     pub welcomed: bool,
-    /// The player without an account that owns the game has read, once, why the launcher needs
-    /// one now (the owner gate's screen).
-    #[serde(default)]
-    pub owner_notice_seen: bool,
     /// Seconds elapsed over every start, up to `partner::SEEN_BEFORE_HIDE`: only then can the
     /// player hide the Servers page's partner banner.
     #[serde(default)]
@@ -200,6 +196,11 @@ pub struct Settings {
     /// move even when the system asks for less.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reduce_motion: Option<bool>,
+    /// The name to play under when no Microsoft account plays: empty or unset is the game's own
+    /// kept name (`horizon-player.txt`). A signed-in account always plays with its own name, so
+    /// this only reaches offline starts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player_name: Option<String>,
     /// A hosted server's port is opened on the router by itself while it runs (`router_port`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub router_port: bool,
@@ -583,7 +584,7 @@ impl Settings {
             drop_bad::<bool>(fields, "ping_notice_seen");
             drop_bad::<bool>(fields, "ping_off");
             drop_bad::<bool>(fields, "welcomed");
-            drop_bad::<bool>(fields, "owner_notice_seen");
+            drop_bad::<Option<String>>(fields, "player_name");
             drop_bad::<u64>(fields, "partner_seen_secs");
             drop_bad::<bool>(fields, "partner_hidden");
             drop_bad::<Option<String>>(fields, "theme");

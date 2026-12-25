@@ -919,20 +919,15 @@ impl Launcher {
                 "reading the sign-in",
                 tr("Reading the sign-in…").into(),
             );
+            // `None` is the unsigned developer mode's launch; an account-less normal start is a
+            // `GameSession` with no file, which the game plays offline under its own name.
             let session = if horizon_launcher::developer_offline::enabled(&tag) {
                 steps.end_with("offline");
-                Ok(None)
+                None
             } else {
-                let result = account::session_for_game(&backend::game_home()).map(Some);
-                match &result {
-                    Ok(_) => steps.end(),
-                    Err(refused) => steps.fail(if refused.keyring.is_some() {
-                        backend::PlayStepFailure::Keyring
-                    } else {
-                        backend::PlayStepFailure::Account
-                    }),
-                }
-                result
+                let session = account::session_for_game(&backend::game_home());
+                steps.end();
+                Some(session)
             };
             let prepared = developer_play::command(plan, session, &mut found).and_then(|ready| {
                 let developer_play::Ready {

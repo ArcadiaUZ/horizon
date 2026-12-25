@@ -2272,5 +2272,12 @@
   "Your router did not open the port: {reason}": "路由器没有打开端口：{reason}",
   "Asking your router to open the port…": "正在请求路由器打开端口…",
   "The port is opened once the server runs.": "服务器运行后会打开端口。",
-  "This computer has no private network address, so there is no router to ask.": "这台电脑没有专用网络地址，因此没有可请求的路由器。"
+  "This computer has no private network address, so there is no router to ask.": "这台电脑没有专用网络地址，因此没有可请求的路由器。",
+  "3 to 16 letters, digits or underscores; no spaces or other characters.": "3 到 16 个字母、数字或下划线；不能有空格或其他字符。",
+  "For example Notch": "例如 Notch",
+  "Not prepared. Prepare needs the Minecraft {version} files: choose your install in Settings, or sign in and Horizon downloads them from Mojang.": "尚未准备。准备需要 Minecraft {version} 文件：在设置中选择你的安装目录，或登录后由 Horizon 从 Mojang 下载。",
+  "Optional. Playing by yourself and on your local network need no account. Sign in to play online servers that check accounts, to join Realms, to wear your cape and skin, and to download Minecraft's own game files.": "可选。独自游玩和局域网游戏不需要账户。登录后可玩验证账户的在线服务器、加入 Realm、佩戴披风和皮肤，并从 Mojang 下载 Minecraft 官方游戏文件。",
+  "Player name": "玩家名称",
+  "The game's own name, or the Player name in Settings. Sign in below to play online servers with your own name and skin.": "游戏自身的名称，或设置中的玩家名称。在下方登录即可使用自己的名称和皮肤游玩在线服务器。",
+  "The name others see when you play without a Microsoft account. 3 to 16 letters, digits or underscores. Leave it empty and the game keeps the name it made for itself. A signed-in account always plays with its own name.": "无 Microsoft 账户游玩时他人看到的名称。3 到 16 个字母、数字或下划线。留空则游戏使用自己生成的名称。已登录的账户始终以其自己的名称游玩。"
 }
