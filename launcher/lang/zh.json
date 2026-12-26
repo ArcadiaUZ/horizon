@@ -1508,7 +1508,7 @@
   "This theme's night draws solid panels, without glass or blur.": "此主题的夜间模式绘制纯色面板，不带玻璃或模糊效果。",
   "The server gets a copy: your single-player world stays as it is.": "服务器将获得一个副本：您的单人世界保持不变。",
   "You have no single-player world yet: play one first, or choose New world.": "您还没有单人世界：请先游玩一个，或选择“新建世界”。",
-  "\n  • Sign in with a Microsoft account that owns Minecraft: Java Edition to download {version} from Mojang.": "\n  • 请使用拥有 Minecraft：Java Edition 的 Microsoft 账户登录，以从 Mojang 下载 {version}。",
+  "\n  • Horizon tried to download {version} from Mojang, but: {error}": "\n  • Horizon 尝试从 Mojang 下载 {version}，但失败：{error}",
   "A build with your mods": "包含您的模组的构建",
   "A copy with the same worlds, options and packs.": "具有相同世界、选项和整合包的副本。",
   "A folder Horizon uses is on a file system it doesn't support. Keep the launcher's data and game folders on a local drive.": "Horizon 使用的文件夹位于不受支持的文件系统上。请将启动器的数据文件夹和游戏文件夹放在本地驱动器上。",

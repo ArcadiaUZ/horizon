@@ -2360,11 +2360,11 @@ fn should_refill_own_store(own: &Path, resources: &Path) -> bool {
     own.join("assets/indexes").is_dir() && !prepare::missing_extras(resources).is_empty()
 }
 
-/// Horizon's own download (an owner's) may have stopped before the extras (such as fonts, sounds,
-/// or languages), and the copies of `complete_assets` read them from its store: asked again, once per
-/// run, through the same owner gate as any download from Mojang (`download_for_owner`), which keeps
-/// the files already whole. Called where a download is expected (`reuse_prepared_everywhere`), never
-/// on Play.
+/// Horizon's own download may have stopped before the extras (such as fonts, sounds, or
+/// languages), and the copies of `complete_assets` read them from its store: asked again, once per
+/// run, through the same download path as any download from Mojang (`download_for_owner`), which
+/// keeps the files already whole. Called where a download is expected (`reuse_prepared_everywhere`),
+/// never on Play.
 fn refill_own_store(tag: &str) {
     static ASKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     let own = data_dir().join("minecraft");
@@ -2509,10 +2509,10 @@ fn preparer_binary(dir: &Path) -> Option<PathBuf> {
     binary.is_file().then_some(binary)
 }
 
-/// Downloads the pinned version from Mojang into `dir` when an account in the launcher owns
-/// Minecraft (asked again now), else says what signing in would do, as the last line of the
-/// not-found error. Playing without an account needs no download: the player's own install is
-/// enough.
+/// Downloads the pinned version from Mojang into `dir` for anyone: Mojang's game files are
+/// public downloads, so no account gates them. The accounts are asked anyway, to renew what the
+/// launcher keeps and to name an owner in the log when there is one. Playing without an account
+/// needs no download: the player's own install is enough.
 fn download_for_owner(
     pins: &sources::Pins,
     dir: &Path,
@@ -2544,8 +2544,8 @@ fn download_for_owner(
 }
 
 /// Downloads Minecraft `id` (any version on Mojang's list, its version file's sha1 from it) into
-/// Horizon's own game folder, in the official launcher's layout, for an account that owns the
-/// game (asked again now). Returns that folder.
+/// Horizon's own game folder, in the official launcher's layout, for anyone — no account gates
+/// Mojang's public downloads. Returns that folder.
 pub fn download_version_for_owner(
     id: &str,
     manifest_sha1: &str,
@@ -2655,46 +2655,37 @@ pub fn java_game(
     )
 }
 
-/// What [`download_for_owner`] does with the accounts' answer: Mojang's files only for
-/// `owner`, an account the services said owns the game just now. Playing needs no owner and no
-/// download — the player's own install is enough; fetching Mojang's files stays Mojang's rule.
+/// What [`download_for_owner`] does: download the pinned version from Mojang's public service,
+/// with no account — Mojang's game files are open downloads, so anyone can fetch them. The
+/// accounts' answer only decorates the log: an owner's name when the launcher has one. Playing
+/// needs no download — the player's own install is enough.
 fn download_for(
     pins: &sources::Pins,
     dir: &Path,
     pass: account::Launch,
-    had_owner: bool,
+    _had_owner: bool,
     fetch: sources::Fetch,
     cancel: &AtomicBool,
     log: &dyn Fn(String),
 ) -> Result<(), String> {
     let v = &pins.version;
-    match pass.owner {
-        Some((owner, _)) => {
-            let name = owner.name;
-            log(format!(
-                "{name} owns Minecraft: downloading {v} from Mojang"
-            ));
-            let os = match sources::Os::current() {
-                sources::Os::Linux => "linux",
-                sources::Os::MacOs => "osx",
-                sources::Os::Windows => "windows",
-            };
-            mojang::download_http(pins, dir, os, mojang::JOBS, fetch, cancel, log).map_err(|e| {
-                format!("\n  • Horizon tried to download {v} from Mojang for {name}, but: {e}")
-            })
-        }
-        // An owner by its last answer, who can't be asked now.
-        None if had_owner => Err(format!(
-            "\n  • Downloading {v} from Mojang needs your Microsoft account, which could not be \
-             checked: {}",
-            pass.offline.unwrap_or_default()
-        )),
-        None => Err(crate::i18n::trf(
-            "\n  • Sign in with a Microsoft account that owns Minecraft: Java Edition to download \
-             {version} from Mojang.",
-            &[("version", v)],
-        )),
-    }
+    let for_whom = pass
+        .owner
+        .as_ref()
+        .map(|(owner, _)| format!(" for {}", owner.name))
+        .unwrap_or_default();
+    log(format!("Downloading {v} from Mojang{for_whom}"));
+    let os = match sources::Os::current() {
+        sources::Os::Linux => "linux",
+        sources::Os::MacOs => "osx",
+        sources::Os::Windows => "windows",
+    };
+    mojang::download_http(pins, dir, os, mojang::JOBS, fetch, cancel, log).map_err(|e| {
+        crate::i18n::trf(
+            "\n  • Horizon tried to download {version} from Mojang, but: {error}",
+            &[("version", v.as_str()), ("error", e.as_str())],
+        )
+    })
 }
 
 /// The folder of the Microsoft Store's Minecraft Launcher (the one Windows offers, and the Xbox
@@ -6247,12 +6238,12 @@ mod tests {
         }
     }
 
-    /// The launcher downloads Mojang's game files (client jar, libraries, assets) only for an
-    /// account the services said owns the game just now: never without one, and never on the
-    /// last answer alone when the services can't be asked again.
+    /// The launcher downloads Mojang's game files (client jar, libraries, assets) for anyone:
+    /// no account gates them, signed in or not. The download is asked either way; it fails here
+    /// without network.
     #[test]
-    fn mojang_downloads_only_for_an_owner() {
-        let dir = std::env::temp_dir().join(format!("horizon-owner-only-{}", std::process::id()));
+    fn mojang_downloads_need_no_account() {
+        let dir = std::env::temp_dir().join(format!("horizon-account-free-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         let pins = sources::Pins::read(&serde_json::json!({ "minecraft": {
             "version": "26.3",
@@ -6267,6 +6258,7 @@ mod tests {
         };
         let log = |_: String| {};
         let cancel = AtomicBool::new(false);
+        // No account at all: Mojang is still asked, and the download fails here without network.
         let refused = download_for(
             &pins,
             &dir,
@@ -6277,36 +6269,15 @@ mod tests {
             &log,
         )
         .unwrap_err();
-        // Ordinary prepare appends the refusal to the missing-Minecraft diagnostic.
-        let diagnostic = sources::not_found(&pins.version, &[], Path::new("chosen")) + &refused;
-        let (_, remedies) = diagnostic.split_once("\nTo fix it:").unwrap();
-        assert_eq!(
-            remedies,
-            "\n  • Play 26.3 once in the official Minecraft launcher, or in Prism Launcher, \
-             MultiMC, the Modrinth App, ATLauncher, GDLauncher or Dawn Client, then prepare again.\
-             \n  • Or choose the folder where your launcher keeps Minecraft 26.3 (Minecraft \
-             folder › Choose… in the launcher, --minecraft on the command line).\
-             \n  • Sign in with a Microsoft account that owns Minecraft: Java Edition to download \
-             26.3 from Mojang."
+        assert!(
+            !asked.lock().unwrap().is_empty(),
+            "no account must still download"
         );
-        for had_owner in [false, true] {
-            assert!(
-                download_for(
-                    &pins,
-                    &dir,
-                    account::Launch::default(),
-                    had_owner,
-                    &fetch,
-                    &cancel,
-                    &log
-                )
-                .is_err(),
-                "no owner must never download"
-            );
-        }
-        assert!(asked.lock().unwrap().is_empty());
-        assert!(!dir.exists());
-        // An owner: Mojang is asked (and the download fails here, without network).
+        assert!(refused.contains("26.3"), "{refused}");
+        let _ = fs::remove_dir_all(&dir);
+
+        // An owner changes nothing but the log: the download is asked for as well.
+        asked.lock().unwrap().clear();
         let owner = account::Account {
             uuid: "069a79f444e94726a5befca90e38aaf5".into(),
             name: "Notch".into(),
@@ -6326,29 +6297,6 @@ mod tests {
             "the download itself fails without network"
         );
         assert!(!asked.lock().unwrap().is_empty());
-        let _ = fs::remove_dir_all(&dir);
-
-        // A store that lacks assets is not filled for a non-owner either: nothing is asked.
-        fs::create_dir_all(dir.join("assets/indexes")).unwrap();
-        fs::write(
-            dir.join("assets/indexes/34.json"),
-            r#"{"objects":{"a":{"hash":"00","size":1}}}"#,
-        )
-        .unwrap();
-        asked.lock().unwrap().clear();
-        for had_owner in [false, true] {
-            assert!(download_for(
-                &pins,
-                &dir,
-                account::Launch::default(),
-                had_owner,
-                &fetch,
-                &cancel,
-                &log
-            )
-            .is_err());
-        }
-        assert!(asked.lock().unwrap().is_empty());
         let _ = fs::remove_dir_all(&dir);
 
         // In the sources: one call downloads the game, in `download_for`, and the only caller
