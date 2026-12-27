@@ -41,7 +41,7 @@ fn hint(refused: String) -> String {
 pub fn client_with_refusal(
     tag: &str,
     who: Option<&str>,
-    explain: impl FnOnce(account::NoOwner) -> String,
+    _explain: impl FnOnce(account::NoOwner) -> String,
 ) -> Result<(Command, Option<String>), String> {
     if let Some(error) = game_architecture_launch_error(tag) {
         return Err(error);

@@ -2641,6 +2641,39 @@ pub struct Launch {
     pub recheck: Option<String>,
 }
 
+/// No account in the launcher owns Minecraft: Java Edition: the game must not start.
+#[derive(Debug, Default, PartialEq)]
+pub struct NoOwner {
+    /// Why a sign-in couldn't be read, when the keyring didn't give it (#12179), or why the
+    /// account that plays can't: what is said instead of the refusal, which would tell a
+    /// signed-in player to sign in.
+    pub keyring: Option<String>,
+}
+
+impl std::fmt::Display for NoOwner {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self.keyring {
+            Some(why) => write!(f, "{why}"),
+            None => write!(f, "{NEEDS_OWNER}."),
+        }
+    }
+}
+
+impl NoOwner {
+    /// The same refusal for the window, which has Settings rather than a command to name.
+    pub fn in_window(&self) -> String {
+        use crate::i18n::tr;
+        if let Some(why) = &self.keyring {
+            return why.clone();
+        }
+        format!(
+            "{}. {}",
+            tr(NEEDS_OWNER),
+            tr("Open Settings and sign in under Account.")
+        )
+    }
+}
+
 /// Renewed sign-ins the keychain refused to keep since the last showing, for
 /// the window or the terminal to show once. Accumulated, not replaced: one
 /// launch can fail to save several accounts (the selected, then partners).
@@ -2753,9 +2786,10 @@ fn launch_inner(
             // Neither game may fall back to another owner while the selected Mac
             // account awaits sign-in. Downloads (fresh) may still use any owner.
             Ok(None) if cfg!(target_os = "macos") && plays && !fresh && store.persistent() => {
-                return Err(NoOwner {
-                    keyring: Some(mac_sign_in_again().into()),
-                });
+                return Launch {
+                    offline: Some(mac_sign_in_again().into()),
+                    ..Default::default()
+                };
             }
             Ok(text) => text.and_then(|s| serde_json::from_str::<Secrets>(&s).ok()),
             Err(why) => {
