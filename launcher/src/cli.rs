@@ -5041,4 +5041,3 @@ use instance_output::{instance_json, instance_line, total_line};
 
 mod settings_output;
 use settings_output::settings_json;
-

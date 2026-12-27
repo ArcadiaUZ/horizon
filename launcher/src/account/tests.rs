@@ -4509,4 +4509,3 @@ mod mac_file {
         remove_secrets_dir(&path);
     }
 }
-
