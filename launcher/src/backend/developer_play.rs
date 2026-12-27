@@ -26,6 +26,23 @@ pub fn client_leaving_unsaved(
     tag: &str,
     who: Option<&str>,
 ) -> Result<(Command, Option<String>), String> {
+    client_with_refusal(tag, who, |refused| match refused.keyring {
+        Some(why) => why,
+        None => hint(refused.to_string()),
+    })
+}
+
+fn hint(refused: String) -> String {
+    format!("{refused} {}", crate::i18n::tr(SIGN_IN_HINT))
+}
+
+/// Like [`client_leaving_unsaved`], but let a graphical caller explain a
+/// failed sign-in without sending the player to the terminal.
+pub fn client_with_refusal(
+    tag: &str,
+    who: Option<&str>,
+    explain: impl FnOnce(account::NoOwner) -> String,
+) -> Result<(Command, Option<String>), String> {
     if let Some(error) = game_architecture_launch_error(tag) {
         return Err(error);
     }
@@ -133,3 +150,4 @@ mod tests {
         assert_eq!(named(&with(Some(""))), None);
     }
 }
+

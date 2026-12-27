@@ -2373,7 +2373,7 @@ mod h255_mob_piston_ground_tests {
     use super::*;
     use crate::game::{Audio, Options, Progress, Settings, load_resources};
     use horizon_client::{chunk::Chunk, motion::PlayerMotion};
-    use horizon_core::{geometry::Vec3, position::ChunkPos, random::RandomSource};
+    use horizon_core::{position::ChunkPos, random::RandomSource};
     use std::sync::Arc;
     pub(super) fn with_game(test: impl FnOnce(&mut Game<'_>)) {
         with_role_game(
@@ -3397,7 +3397,7 @@ mod lid_push_tests {
                     },
                     passengers: Vec::new(),
                 };
-                game.load_general_tree(record.to_tag(), None).unwrap();
+                game.load_general_tree(record.to_tag(), &mut None).unwrap();
                 let before = game.resident_entities.general.rows[0].position;
 
                 // Moving piston: ignored because push reaction is IgnoreEntity.

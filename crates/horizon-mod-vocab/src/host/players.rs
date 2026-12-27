@@ -1,5 +1,4 @@
 //! Host method declarations; access defaults and game forwarders are generated.
-#![allow(unused_variables)]
 use crate::*;
 /// The host's methods both sides share of the `players` area, implemented by the game and reached through [`Host`].
 #[horizon_mod_api_macros::host_area]
@@ -569,6 +568,25 @@ pub trait PlayersClientHost {
     /// snapshot is owned: later packets do not change one already read.
     #[access(ClientSetup)]
     fn local_advancement_progress(&self, id: &Identifier) -> Option<AdvancementProgress>;
+    /// Side: client.
+    /// The ids of the advancements this client holds, in tree order. `None`
+    /// outside a logged-in client world. The result is exactly the set of ids
+    /// `local_advancement_progress` answers `Some` for at that moment: held,
+    /// untouched, partially done, and done advancements are all listed, and
+    /// the caller filters by reading progress for each id it cares about.
+    /// Order is tree order, the order of the client's advancement tree as the
+    /// screen holds it, stable across calls while the tree does not change.
+    /// It is not sorted, and it is not grouped by tab. A logged-in client
+    /// that holds nothing yet, including before the tree arrives, returns
+    /// `Some` of an empty list, because the set of readable ids is empty
+    /// rather than unknown to the caller. The list is owned: later packets,
+    /// removals, and resets do not change a list already read, and the next
+    /// call reflects the new tree. It reads only what the server already
+    /// sent this client, sends no packet, grants or revokes nothing, and
+    /// needs no wire change, so a withheld advancement stays withheld
+    /// exactly as it does today.
+    #[access(ClientSetup)]
+    fn local_advancement_ids(&self) -> Option<Vec<Identifier>>;
     /// Side: client.
     /// Whether the local player glides with an elytra (`Player.isFallFlying`): the shared
     /// fall-flying flag, which the server owns and syncs back. False outside a logged-in client

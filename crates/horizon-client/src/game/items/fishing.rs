@@ -892,16 +892,20 @@ impl Game<'_> {
             // or the level random if the table has no sequence.
             let luck = hook.luck as f32 + owner_luck;
             let table = catch_loot_table(&loot, hook.medium.as_ref());
-            let items = fishing_loot(
-                &loot,
-                table,
-                &mut self.rand_sequences,
-                &mut self.world.random,
-                self.level.seed,
-                luck,
-                biome.as_deref(),
-                hook.open_water,
-            );
+            let at = hook.position;
+            let place = self.loot_place_at([at.x, at.y, at.z], None);
+            let items = horizon_world::loot::with_native_loot_place(place, || {
+                fishing_loot(
+                    &loot,
+                    table,
+                    &mut self.rand_sequences,
+                    &mut self.world.random,
+                    self.level.seed,
+                    luck,
+                    biome.as_deref(),
+                    hook.open_water,
+                )
+            });
             // An empty stack is no item, whatever it was, but still gives its orb.
             let (mut caught, emptied): (Vec<ItemStack>, Vec<ItemStack>) = items
                 .into_iter()
@@ -2715,6 +2719,7 @@ fn cast_direction(yaw: f32, pitch: f32) -> (f32, f32, f32) {
 
 #[cfg(test)]
 mod tests {
+    use super::{EntityCollision, State};
     use super::{
         Hook, cast_direction, entity_hit_margin, first_entity_hit, pull_item, rebound,
         rod_hand_offset,
@@ -2871,7 +2876,6 @@ mod tests {
     }
     #[test]
     fn a_breeze_deflects_the_hook_without_attaching_it() {
-        use super::{EntityCollision, Hook, State};
         let mut hook = Hook::remote(1, Vec3::ZERO, [0, 0, 0, 1]);
         hook.velocity = Vec3::new(2.0, -0.4, 1.0);
         assert_eq!(
@@ -2895,7 +2899,6 @@ mod tests {
 
     #[test]
     fn ordinary_targets_still_hook_and_a_deflection_is_tracked_immediately() {
-        use super::{EntityCollision, Hook, State};
         let mut hook = Hook::remote(1, Vec3::ZERO, [0, 0, 0, 1]);
         hook.velocity = Vec3::new(2.0, 0.0, 0.0);
         hook.hit_entity(10, true);
@@ -2913,7 +2916,6 @@ mod tests {
     #[test]
     #[ignore = "run by tools/test_breeze_hook_parity.py"]
     fn breeze_hook_parity_fixture() {
-        use super::{EntityCollision, Hook, State};
         use std::io::Write;
         let input =
             std::fs::read_to_string(std::env::var("HORIZON_BREEZE_HOOK_INPUT").unwrap()).unwrap();

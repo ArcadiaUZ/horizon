@@ -2486,6 +2486,7 @@ dependencies = [
  "horizon-shaders",
  "horizon-system",
  "horizon-telemetry",
+ "horizon-test-macros",
  "horizon-threads",
  "horizon-world",
  "log",
@@ -2594,6 +2595,7 @@ dependencies = [
  "horizon-server-files",
  "horizon-shader-api",
  "horizon-shaders",
+ "horizon-simd",
  "horizon-system",
  "horizon-telemetry",
  "horizon-theme",
@@ -2740,6 +2742,7 @@ dependencies = [
  "serde",
  "serde_json",
  "unicode_names2",
+ "winapi-util",
 ]
 
 [[package]]
@@ -2749,6 +2752,7 @@ dependencies = [
  "base64 0.22.1",
  "glam",
  "horizon-addresses",
+ "horizon-platform",
  "png",
  "serde",
  "serde_json",
@@ -2888,6 +2892,8 @@ version = "0.1.0"
 dependencies = [
  "ash",
  "log",
+ "objc2 0.6.5",
+ "objc2-metal 0.3.2",
  "wayland-backend",
  "wayland-client",
  "wayland-protocols",
@@ -3408,6 +3414,7 @@ version = "0.1.0"
 dependencies = [
  "horizon-addresses",
  "horizon-port-pack",
+ "serde_json",
 ]
 
 [[package]]
@@ -3455,6 +3462,7 @@ dependencies = [
  "idna_adapter",
  "ipconfig",
  "log",
+ "mio",
  "nix 0.31.4",
  "serde_json",
  "sha1 0.10.7",
@@ -3625,6 +3633,10 @@ dependencies = [
  "sha2 0.10.9",
  "ureq",
 ]
+
+[[package]]
+name = "horizon-test-macros"
+version = "0.1.0"
 
 [[package]]
 name = "horizon-theme"
@@ -9008,6 +9020,7 @@ dependencies = [
  "horizon-mod-api-gen",
  "horizon-mod-package",
  "horizon-theme",
+ "serde_json",
 ]
 
 [[package]]
